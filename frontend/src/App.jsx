@@ -49,7 +49,15 @@ function App() {
         setToken(result.data.token);
         setUser(result.data);
       } else {
-        setAuthError(result.message || 'Authentication failed');
+        // --- SMART ERROR HANDLING ADDED HERE ---
+        // 1. Check if express-validator sent an array of specific errors (like the 6-character password rule)
+        if (result.errors && result.errors.length > 0) {
+          setAuthError(result.errors[0].msg); 
+        } 
+        // 2. Otherwise, fall back to standard backend messages (like "User already exists")
+        else {
+          setAuthError(result.message || 'Authentication failed');
+        }
       }
     } catch (err) {
       setAuthError('Server connection error. Is the backend running?');
@@ -70,7 +78,6 @@ function App() {
   const fetchTrades = async () => {
     if (!token || !user) return;
     try {
-      // NOTE: Using the updated /user/:userId URL to avoid conflicts with Delete
       const response = await fetch(`http://localhost:5000/api/trades/user/${user.id}`, {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -105,7 +112,7 @@ function App() {
         if (result.success) {
           setLivePrice(result.price);
           setCompanyName(result.name);
-          setPrice(result.price); // Auto-fill the price input
+          setPrice(result.price); 
         } else {
           setLivePrice(null);
           setCompanyName('Symbol not found');
@@ -147,7 +154,7 @@ function App() {
         setPrice('');
         setLivePrice(null);
         setCompanyName('');
-        fetchTrades(); // Refresh the list
+        fetchTrades(); 
       }
     } catch (error) {
       console.error("Error executing trade:", error);
@@ -170,7 +177,7 @@ function App() {
       const result = await response.json();
       
       if (result.success) {
-        fetchTrades(); // Refresh the list to remove the deleted item instantly
+        fetchTrades(); 
       }
     } catch (error) {
       console.error("Error deleting trade:", error);
@@ -195,16 +202,16 @@ function App() {
             {!isLoginView && (
               <div>
                 <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wide">Full Name</label>
-                <input type="text" required value={authName} onChange={(e) => setAuthName(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-emerald-500" placeholder="John Doe" />
+                <input type="text" required value={authName || ''} onChange={(e) => setAuthName(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-emerald-500" placeholder="John Doe" />
               </div>
             )}
             <div>
               <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wide">Email</label>
-              <input type="email" required value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-emerald-500" placeholder="trader@example.com" />
+              <input type="email" required value={authEmail || ''} onChange={(e) => setAuthEmail(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-emerald-500" placeholder="trader@example.com" />
             </div>
             <div>
               <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wide">Password</label>
-              <input type="password" required value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-emerald-500" placeholder="••••••••" />
+              <input type="password" required value={authPassword || ''} onChange={(e) => setAuthPassword(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-emerald-500" placeholder="••••••••" />
             </div>
             <button type="submit" className="w-full mt-4 bg-emerald-500 hover:bg-emerald-600 text-gray-950 font-bold py-3 px-4 rounded transition duration-200">
               {isLoginView ? 'Access Terminal' : 'Initialize Account'}
@@ -297,7 +304,7 @@ function App() {
           <form onSubmit={handleExecuteTrade} className="space-y-4">
             <div>
               <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wide">Symbol</label>
-              <input type="text" required placeholder="e.g. NVDA" value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500 uppercase"/>
+              <input type="text" required placeholder="e.g. NVDA" value={symbol || ''} onChange={(e) => setSymbol(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500 uppercase"/>
             </div>
             <div className="flex space-x-2">
               <button type="button" onClick={() => setTradeType('BUY')} className={`flex-1 py-2 rounded font-bold transition ${tradeType === 'BUY' ? 'bg-emerald-500 text-gray-950' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>BUY</button>
@@ -306,11 +313,11 @@ function App() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wide">Quantity</label>
-                <input type="number" step="0.01" required placeholder="0.00" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500"/>
+                <input type="number" step="0.01" required placeholder="0.00" value={quantity || ''} onChange={(e) => setQuantity(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500"/>
               </div>
               <div>
                 <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wide">Price ($)</label>
-                <input type="number" step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500"/>
+                <input type="number" step="0.01" required value={price || ''} onChange={(e) => setPrice(e.target.value)} className="w-full bg-gray-950 border border-gray-700 rounded p-2 text-white focus:outline-none focus:border-emerald-500"/>
               </div>
             </div>
             <button type="submit" disabled={isSubmitting || !price} className="w-full mt-4 bg-emerald-500 hover:bg-emerald-600 text-gray-950 font-bold py-3 px-4 rounded transition duration-200 disabled:opacity-50">
